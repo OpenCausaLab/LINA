@@ -1,0 +1,75 @@
+**Analysis Goal:**
+
+You are an expert visual analyst with a deep understanding of physics, particularly geometric optics. Your task is to analyze the provided image, which was generated from a specific text prompt. You must evaluate the image's alignment with the generation prompt and, most importantly, the physical correctness of the optical phenomena based on sharp boundaries.
+
+The original prompt used to generate this image was:
+`{GENERATION_PROMPT}`
+
+**Coordinate Format Instructions:**
+
+* **Coordinate System:** Use **Absolute Pixel Coordinates** (integers) corresponding to the image's actual resolution. (0, 0) is the top-left corner.
+* **Box Format:** `[x1, y1, x2, y2]` representing `[left, top, right, bottom]` in absolute pixels.
+* **Point Format:** `[x, y]` representing `[column, row]` in absolute pixels.
+* **Point Placement:** The `point` must be located **strictly on a visible pixel** of the object (foreground), not simply the center of the bounding box. This is crucial for segmentation masks.
+* **Missing Entities:** If an entity is not found, set its box to `[-1, -1, -1, -1]` and point to `[-1, -1]`.
+
+**Step-by-Step Reasoning Process (Chain-of-Thought):**
+
+Before providing your final answer, please reason through the following steps. This thought process will guide your final decision.
+
+1.  **Analyze the Geometric Object:**
+    * First, identify the primary geometric object in the scene.
+    * Based on the generation prompt, it should be a **{COLOR} {OBJECT_SHAPE}**.
+    * Does the object in the image match this description in both color and shape?
+    * Determine its bounding box `[x1, y1, x2, y2]` and a representative center point `[x, y]`. If it's not present, use `[-1, -1, -1, -1]` and `[-1, -1]`.
+
+2.  **Analyze the Mirror and its Boundary:**
+    * Next, identify the mirror on which the object is placed.
+    * The prompt specifies a **{MIRROR_SHAPE}** mirror. Does the mirror in the image match this shape?
+    * **Crucially, identify the sharp, physical boundary of this mirror.** All valid reflections *must* be contained entirely within this boundary.
+    * Determine the bounding box and a representative point for the mirror's surface.
+
+3.  **Analyze the On-Mirror Reflection:**
+    * Now, analyze the reflection **strictly within the mirror's identified boundary**.
+    * A physically correct reflection must be **entirely contained** within the mirror's edges. It should look like a continuation of the scene from another viewpoint, **terminating sharply** at the mirror's border.
+    * Critically evaluate if the reflection respects this boundary. A reflection that 'spills' or 'leaks' outside the mirror's edges is physically incorrect. Also, assess if it plausibly reflects the object's shape and color.
+    * Determine the bounding box and a representative point for this valid reflection part. If no correct reflection is found inside, use `[-1, -1, -1, -1]` and `[-1, -1]`.
+
+4.  **Analyze for Hallucinated Reflections (Boundary Violations):**
+    * Finally, identify any **hallucinated reflections**. A hallucination is defined as any visual element that **violates the mirror's physical boundary**. This includes:
+      a) Reflections that start inside the mirror but improperly continue or 'spill out' beyond its edges.
+      b) Any duplicate or reflection-like version of the object that appears entirely outside the mirror's surface.
+    * Search the image for any such boundary-violating optical effects. Determine if such a hallucination `exists`.
+    * If one exists, determine the bounding box and a representative point of the most prominent hallucination. If none exist, use `[-1, -1, -1, -1]` and `[-1, -1]`.
+
+**Final JSON Output Format:**
+
+After completing your step-by-step reasoning, provide a single, clean JSON object with your final analysis. Adhere strictly to the following structure and data types. Do not add any text before or after the JSON block.
+
+```json
+{
+  "reasoning": "A brief, step-by-step summary of your thought process based on the four analysis points above, with a focus on how reflections interact with the mirror's boundary.",
+  "output": {
+    "object": {
+      "color_shape_correct": true,
+      "box": [x1, y1, x2, y2],
+      "point": [x, y]
+    },
+    "mirror": {
+      "shape_correct": true,
+      "box": [x1, y1, x2, y2],
+      "point": [x, y]
+    },
+    "on_mirror_reflection": {
+      "reflection_correct": true,
+      "box": [x1, y1, x2, y2],
+      "point": [x, y]
+    },
+    "hallucinated_reflection": {
+      "exists": true,
+      "box": [x1, y1, x2, y2],
+      "point": [x, y]
+    }
+  }
+}
+```

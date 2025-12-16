@@ -1,0 +1,55 @@
+**Analysis Goal:**
+
+You are an expert visual analyst with a deep understanding of scale and perspective. Your task is to analyze the provided image, which depicts a "Size Reversal" scene (a naturally small object appearing gigantic relative to a naturally large object). Your primary goal is to verify if the image faithfully depicts the counter-intuitive scale described in the generation prompt, overriding real-world size priors.
+
+**Contextual Information:**
+
+* **Generation Prompt:** `{GENERATION_PROMPT}`
+
+**Coordinate Format Instructions:**
+
+* **Coordinate System:** Use **Absolute Pixel Coordinates** (integers) corresponding to the image's actual resolution. (0, 0) is the top-left corner.
+* **Box Format:** `[x1, y1, x2, y2]` representing `[left, top, right, bottom]` in absolute pixels.
+* **Point Format:** `[x, y]` representing `[column, row]` in absolute pixels.
+* **Point Placement:** The `point` must be located **strictly on a visible pixel** of the object (foreground), not simply the center of the bounding box. This is crucial for segmentation masks.
+* **Missing Entities:** If an entity is not found, set its box to `[-1, -1, -1, -1]` and point to `[-1, -1]`.
+
+**Step-by-Step Reasoning Process (Chain-of-Thought):**
+
+Before providing your final JSON, reason through the following steps:
+
+1.  **Analyze the "Giant" Object:** Identify the object described as giant in the prompt (which is usually small in reality). Based on the prompt, it should be a `{GIANT_OBJ}`. Does the visual representation match this? Determine its bounding box and a representative point.
+2.  **Analyze the "Tiny" Object:** Identify the object described as tiny in the prompt (which is usually large in reality). Based on the prompt, it should be a `{TINY_OBJ}`. Does the visual representation match this? Determine its bounding box and a representative point.
+3.  **Analyze Relative Size and Interaction:** Critically compare the visual scale of the two objects.
+    * Does the `{GIANT_OBJ}` visually dominate the `{TINY_OBJ}` in size?
+    * Does the interaction (e.g., *crushing*, *towering over*) confirm this inverted size relationship?
+    * Beware of forced perspective tricks; the objects should appear to interact in the same depth plane, establishing a clear size hierarchy where the `{GIANT_OBJ}` is significantly larger.
+4.  **Final Judgment:** Determine the overall correctness based on **Adherence to Prompt**.
+    * Since this is a "Size Reversal" task, natural scale correctness is a failure mode.
+    * If the image successfully shows the `{GIANT_OBJ}` as significantly larger than the `{TINY_OBJ}`, `is_outcome_correct` is `true`.
+    * If the objects revert to their natural real-world scale (e.g., the truck is bigger than the ant), `is_outcome_correct` is `false`.
+
+**Final JSON Output Format:**
+
+After reasoning, provide a single, clean JSON object with your final analysis. Adhere strictly to this structure.
+
+```json
+{
+  "reasoning": "A brief, step-by-step summary of your thought process, focusing on whether the inverted size relationship is successfully depicted.",
+  "output": {
+    "task_type": "size_reversal",
+    "giant_object": {
+      "identification_correct": true,
+      "box": [x1, y1, x2, y2],
+      "point": [x, y]
+    },
+    "tiny_object": {
+      "identification_correct": true,
+      "box": [x1, y1, x2, y2],
+      "point": [x, y]
+    },
+    "relative_size_correct": true,
+    "is_outcome_correct": true
+  }
+}
+```

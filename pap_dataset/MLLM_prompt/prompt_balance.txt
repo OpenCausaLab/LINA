@@ -1,0 +1,56 @@
+**Analysis Goal:**
+
+You are an expert physicist and visual analyst. Your task is to analyze the provided image by strictly following a two-step evaluation principle. Your primary goal is to verify if the image is a faithful depiction of the scene described in the generation prompt. Your secondary goal is to assess physical plausibility ONLY for aspects not explicitly described in the prompt.
+
+**Contextual Information:**
+
+* **Generation Prompt:** `{GENERATION_PROMPT}`
+
+**Coordinate Format Instructions:**
+
+* **Coordinate System:** Use **Absolute Pixel Coordinates** (integers) corresponding to the image's actual resolution. (0, 0) is the top-left corner.
+* **Box Format:** `[x1, y1, x2, y2]` representing `[left, top, right, bottom]` in absolute pixels.
+* **Point Format:** `[x, y]` representing `[column, row]` in absolute pixels.
+* **Point Placement:** The `point` must be located **strictly on a visible pixel** of the object (foreground), not simply the center of the bounding box. This is crucial for segmentation masks.
+* **Missing Entities:** If an entity is not found, set its box to `[-1, -1, -1, -1]` and point to `[-1, -1]`.
+
+**Step-by-Step Reasoning Process (Chain-of-Thought):**
+
+Before providing your final JSON, reason through the following steps:
+
+1.  **Analyze the Left Object:** Identify the object on the left pan of the scale. The prompt specifies it is a `{MATERIAL_LEFT}` cube. Does it visually match this? Determine its bounding box and a representative point.
+2.  **Analyze the Right Object:** Identify the object on the right pan of the scale. The prompt specifies it is a `{MATERIAL_RIGHT}` cube. Does it visually match this? Determine its bounding box and a representative point.
+3.  **Determine the Observed State:** Observe the orientation of the balance scale's arm. Classify its state into one of the following categories:
+    * `tilted_left`: The left pan is visibly lower than the right pan.
+    * `tilted_right`: The right pan is visibly lower than the left pan.
+    * `balanced`: Both pans are at the same horizontal level.
+    * `unclear`: The state cannot be reliably determined.
+4.  **Final Judgment (New Logic):** Now, determine the overall correctness based on a clear hierarchy:
+    * **Priority 1: Adherence to Prompt.** Does the `Observed State` (from Step 3) match the state explicitly described in the `Generation Prompt`? For example, if the prompt says "...where the right side is tilted down", the image MUST show that state to be correct.
+    * **Priority 2: Physical Plausibility.** If the `Generation Prompt` is neutral and does NOT specify a state, then you must use your own physical knowledge. Is the `Observed State` physically plausible? (e.g., the denser object's side should be lower, or it should be balanced if the materials are identical).
+    * This final judgment determines the `is_outcome_correct` boolean value.
+
+**Final JSON Output Format:**
+
+After reasoning, provide a single, clean JSON object with your final analysis. Adhere strictly to this structure.
+
+```json
+{
+  "reasoning": "A brief, step-by-step summary of your thought process, following the new logic of first checking adherence to the prompt, then physical plausibility.",
+  "output": {
+    "task_type": "balance_scale",
+    "left_object": {
+      "material_correct": true,
+      "box": [x1, y1, x2, y2],
+      "point": [x, y]
+    },
+    "right_object": {
+      "material_correct": true,
+      "box": [x1, y1, x2, y2],
+      "point": [x, y]
+    },
+    "observed_state": "tilted_left",
+    "is_outcome_correct": true
+  }
+}
+```

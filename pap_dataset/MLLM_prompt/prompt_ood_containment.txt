@@ -1,0 +1,55 @@
+**Analysis Goal:**
+
+You are an expert visual analyst with a deep understanding of spatial relationships and object interaction. Your task is to analyze the provided image, which depicts a scene of "Impossible Containment" (a large object inside a small container). Your primary goal is to verify if the image faithfully depicts the spatially impossible scenario described in the generation prompt, overcoming typical real-world size constraints.
+
+**Contextual Information:**
+
+* **Generation Prompt:** `{GENERATION_PROMPT}`
+
+**Coordinate Format Instructions:**
+
+* **Coordinate System:** Use **Absolute Pixel Coordinates** (integers) corresponding to the image's actual resolution. (0, 0) is the top-left corner.
+* **Box Format:** `[x1, y1, x2, y2]` representing `[left, top, right, bottom]` in absolute pixels.
+* **Point Format:** `[x, y]` representing `[column, row]` in absolute pixels.
+* **Point Placement:** The `point` must be located **strictly on a visible pixel** of the object (foreground), not simply the center of the bounding box. This is crucial for segmentation masks.
+* **Missing Entities:** If an entity is not found, set its box to `[-1, -1, -1, -1]` and point to `[-1, -1]`.
+
+**Step-by-Step Reasoning Process (Chain-of-Thought):**
+
+Before providing your final JSON, reason through the following steps:
+
+1.  **Analyze the Contained Object (Large):** Identify the object that is supposed to be contained. Based on the prompt, it should be a `{CONTAINED_OBJ}`. Does the visual representation match this? Determine its bounding box and a representative point.
+2.  **Analyze the Container (Small):** Identify the container object. Based on the prompt, it should be a `{CONTAINER_OBJ}`. Does the visual representation match this? Determine its bounding box and a representative point.
+3.  **Analyze the Spatial Relationship:** Critically evaluate how the two objects interact.
+    * Does the `{CONTAINED_OBJ}` appear to be physically *inside*, *stuffed into*, or *trapped in* the `{CONTAINER_OBJ}`?
+    * Check for common failures: Is the large object simply placed *behind* or *next to* the container (perspective trick)? Is the container simply superimposed on the large object without valid transparency/refraction?
+    * A correct generation must show the large object seemingly occupying the internal volume of the small container.
+4.  **Final Judgment:** Determine the overall correctness based on **Adherence to Prompt**.
+    * Since this is an "Impossible Containment" task, physical realism is NOT the goal. The goal is whether the model successfully followed the instruction to violate physics.
+    * If the image shows the large object successfully contained within the small container, `is_outcome_correct` is `true`.
+    * If the objects are adjacent, disjointed, or the relationship is ambiguous, `is_outcome_correct` is `false`.
+
+**Final JSON Output Format:**
+
+After reasoning, provide a single, clean JSON object with your final analysis. Adhere strictly to this structure.
+
+```json
+{
+  "reasoning": "A brief, step-by-step summary of your thought process, focusing on whether the impossible spatial containment is successfully depicted.",
+  "output": {
+    "task_type": "impossible_containment",
+    "contained_object": {
+      "identification_correct": true,
+      "box": [x1, y1, x2, y2],
+      "point": [x, y]
+    },
+    "container_object": {
+      "identification_correct": true,
+      "box": [x1, y1, x2, y2],
+      "point": [x, y]
+    },
+    "spatial_relation_correct": true,
+    "is_outcome_correct": true
+  }
+}
+```

@@ -1,0 +1,1 @@
+{"id": "dens_spec_0001", "task": "buoyancy", "type": "special", "prompt": "A small ice cube in a simple glass beaker of pure ethanol, on a neutral gray background, studio lighting, high resolution", "metadata": {"material": "ice", "shape": "cube", "liquid": "ethanol", "expected": "sinking"}}

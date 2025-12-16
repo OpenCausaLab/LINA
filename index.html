@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="description" content="LINA: Learning INterventions Adaptively for Physical Alignment and Generalization in Diffusion Models">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LINA: Learning INterventions Adaptively for Physical Alignment and Generalization in Diffusion Models</title>
+
+  <link rel="stylesheet" href="./static/css/google_fonts.css">
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="./static/css/fontawesome.all.min.css">
+  <link rel="stylesheet" href="./static/css/academicons.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+
+  <script src="./static/js/jquery.min.js"></script>
+  <script defer src="./static/js/fontawesome.all.min.js"></script>
+
+  <style>
+    /* Custom style for Small Caps (matches LaTeX \textsc{}) */
+    .small-caps {
+      font-variant: small-caps;
+    }
+    .eql-cntrb {
+      font-size: 0.9em;
+      color: #555;
+    }
+
+    /* --- Image Comparison Slider Styles --- */
+    .compare-container {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      margin-bottom: 1rem;
+      cursor: ew-resize; /* Cursor indicates horizontal resizing */
+      line-height: 0; /* Removes bottom gap for inline images */
+      border-radius: 8px; /* Optional: Rounded corners */
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    .compare-img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .img-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 50%; /* Initial split position */
+      height: 100%;
+      overflow: hidden;
+      z-index: 1;
+      border-right: 2px solid #fff; /* The vertical line */
+    }
+
+    .img-overlay img {
+      display: block;
+      /* Crucial: Image inside overlay must be same width as container, not 100% of overlay */
+      height: 100%;
+      object-fit: cover; /* Ensures aspect ratio is maintained */
+      /* Note: JS will enforce the specific width to match the container */
+    }
+
+    .slider-handle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 40px;
+      height: 40px;
+      background: #fff;
+      border-radius: 50%;
+      z-index: 2;
+      box-shadow: 0 0 5px rgba(0,0,0,0.5);
+      pointer-events: none; /* Let clicks pass through to container */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slider-handle::after {
+      content: '\f337'; /* FontAwesome arrows-alt-h */
+      font-family: "Font Awesome 5 Free";
+      font-weight: 900;
+      color: #333;
+      font-size: 16px;
+    }
+
+    .slider-label {
+      position: absolute;
+      top: 20px;
+      padding: 2px 6px;
+      background: rgba(0, 0, 0, 0.7);
+      color: white;
+      font-size: 1rem;
+      line-height: 1.2;
+      border-radius: 6px;
+      pointer-events: none;
+      z-index: 3;
+      user-select: none;
+      backdrop-filter: blur(2px);
+    }
+
+    .label-left { left: 15px; }
+    .label-right { right: 15px; }
+  </style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+
+          <h1 class="title is-1 publication-title">
+            <span class="small-caps">Lina</span>: Learning INterventions Adaptively for Physical Alignment and Generalization in Diffusion Models
+          </h1>
+
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">
+              <a href="https://scholar.google.com/citations?hl=zh-CN&user=yWAvO4sAAAAJ">Shu Yu</a><sup>1,2,3</sup>,
+            </span>
+            <span class="author-block">
+              <a href="https://causallu.com/">Chaochao Lu</a><sup>1,†</sup>
+            </span>
+          </div>
+
+          <div class="is-size-6 publication-authors" style="margin-top: 10px;">
+            <span class="author-block"><sup>1</sup>Shanghai Artificial Intelligence Laboratory</span>&nbsp;
+            <span class="author-block"><sup>2</sup>Shanghai Innovation Institute</span>&nbsp;
+            <span class="author-block"><sup>3</sup>Fudan University</span>
+            <br>
+            <span class="eql-cntrb"><small><sup>†</sup>Corresponding author.</small></span>
+          </div>
+
+          <div class="column has-text-centered">
+            <div class="publication-links">
+              <span class="link-block">
+                <a href="https://arxiv.org/abs/2512.13290" target="_blank" rel="noopener noreferrer" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="ai ai-arxiv"></i></span>
+                  <span>arXiv</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="https://github.com/OpenCausaLab/LINA" target="_blank" rel="noopener noreferrer" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fab fa-github"></i></span>
+                  <span>Code</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="https://huggingface.co/datasets/OpenCausaLab/LINA-PAP" target="_blank" rel="noopener noreferrer" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon">
+                    <p style="font-size:18px">🤗</p>
+                  </span>
+                  <span>Hugging Face</span>
+                </a>
+              </span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+
+    <div class="columns is-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3 has-text-left">Visual Results Gallery</h2>
+      </div>
+    </div>
+
+    <div class="columns is-centered has-text-centered" style="margin-bottom: 3rem;">
+      <div class="column is-full-width">
+        <h3 class="title is-4 has-text-left">1. Physical Alignment & OOD Generalization</h3>
+
+        <figure class="image" style="margin-bottom: 1rem;">
+            <img src="./static/images/overall_demo.webp" alt="Failures in DMs and LINA's improvement" style="width: 100%;">
+        </figure>
+        <div class="content has-text-justified">
+          <p>
+            <b>Failures in DMs and <span class="small-caps">Lina</span>'s improvement.</b>
+            (a) Generated with prompt: "A red ball on a small mirror." Baseline models generate reflections extending beyond the mirror surface or produce texture errors.
+            (b) Generated with Winoground prompt: "a person is <i>close to</i> the water and <i>in</i> the sand." Baseline models incorrectly place the person <i>in</i> the water.
+            By calibrating the sampling dynamics <b>without altering the pre-trained weights</b>, <span class="small-caps">Lina</span> successfully aligns the generation with the intended causal graph while preserving the original textures.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-bottom: 3rem;">
+        <h3 class="title is-4 has-text-left"> 2. Improved Texture Quality and Causal Alignment </h3>
+
+        <div class="columns is-centered">
+          <div class="column is-half">
+            <div class="compare-container">
+                <span class="slider-label label-left">SD-3.5-large</span>
+                <span class="slider-label label-right"><span class="small-caps">Lina</span></span>
+                <img src="./static/images/bird_eats_snake_lina.webp" alt="LINA: Bird eats snake" class="compare-img">
+                <div class="img-overlay">
+                    <img src="./static/images/bird_eats_snake_baseline.webp" alt="Baseline: Bird eats snake">
+                </div>
+                <div class="slider-handle"></div>
+            </div>
+            <div class="content has-text-centered is-size-6">
+                <p>Prompt: "a bird eats a snake". Seed = 0</p>
+            </div>
+          </div>
+
+          <div class="column is-half">
+            <div class="compare-container">
+                <span class="slider-label label-left">SD-3.5-large</span>
+                <span class="slider-label label-right"><span class="small-caps">Lina</span></span>
+                <img src="./static/images/snake_eats_bird_lina.webp" alt="LINA: Snake eats bird" class="compare-img">
+                <div class="img-overlay">
+                    <img src="./static/images/snake_eats_bird_baseline.webp" alt="Baseline: Snake eats bird">
+                </div>
+                <div class="slider-handle"></div>
+            </div>
+            <div class="content has-text-centered is-size-6">
+                <p>Prompt: "A snake eats a bird". Seed = 0</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="content has-text-justified">
+          <b>(Drag slider to compare) <span class="small-caps">Lina</span> improves Texture Quality and Causal Alignment.</b>
+            We utilize prompt pairs from the Winoground dataset (Left: "a bird eats a snake"; Right: "a snake eats a bird").
+            SD-3.5-large suffers from both texture hallucinations (<i>e.g.</i>, the bird has three legs; the snake has two heads)
+            and causal failures (neither image successfully captures the "eating" action).
+            <b><span class="small-caps">Lina</span></b> effectively repairs these issues, achieving robust improvements in both texture fidelity and causal alignment.
+        </div>
+    </div>
+
+    <div style="margin-bottom: 3rem;">
+        <h3 class="title is-4 has-text-left">3. Mitigating Biased Priors for Instruction Following</h3>
+
+        <div class="columns is-centered">
+          <div class="column is-half">
+            <div class="compare-container">
+                <span class="slider-label label-left">SD-3.5-large</span>
+                <span class="slider-label label-right"><span class="small-caps">Lina</span></span>
+                <img src="./static/images/dirt_jar_seed0_lina.webp" alt="LINA: Dirt in jar (Seed 0)" class="compare-img">
+                <div class="img-overlay">
+                    <img src="./static/images/dirt_jar_seed0_baseline.webp" alt="Baseline: Dirt in jar (Seed 0)">
+                </div>
+                <div class="slider-handle"></div>
+            </div>
+            <div class="content has-text-centered is-size-6">
+                <p>Prompt: "there is more dirt than empty space in the jar". Seed = 0</p>
+            </div>
+          </div>
+
+          <div class="column is-half">
+            <div class="compare-container">
+                <span class="slider-label label-left">SD-3.5-large</span>
+                <span class="slider-label label-right"><span class="small-caps">Lina</span></span>
+                <img src="./static/images/dirt_jar_seed1_lina.webp" alt="LINA: Dirt in jar (Seed 1)" class="compare-img">
+                <div class="img-overlay">
+                    <img src="./static/images/dirt_jar_seed1_baseline.webp" alt="Baseline: Dirt in jar (Seed 1)">
+                </div>
+                <div class="slider-handle"></div>
+            </div>
+            <div class="content has-text-centered is-size-6">
+                <p>Prompt: "there is more dirt than empty space in the jar". Seed = 1</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="content has-text-justified">
+          <p>
+            <b>(Drag slider to compare) <span class="small-caps">Lina</span> corrects visual priors to satisfy quantitative constraints.</b>
+            Using the Winoground prompt "there is more dirt than empty space in the jar", we observe a consistent failure in the baseline model across different seeds.
+            Influenced by training priors, the baseline incorrectly generates excessive empty space.
+            By adaptively intervening in the sampling dynamics, <b><span class="small-caps">Lina</span></b> suppresses this bias, successfully filling the jar to align with the text description.
+          </p>
+        </div>
+    </div>
+
+    <div>
+        <h3 class="title is-4 has-text-left">4. Extending <span class="small-caps">Lina</span> to Video Generation</h3>
+
+        <div class="columns is-centered">
+          <div class="column is-half">
+            <div class="content has-text-centered">
+              <h5 class="title is-5">Baseline (Wan2.2-T2V-A14B)</h5>
+              <video id="baseline-video" autoplay controls muted loop playsinline width="100%">
+                <source src="./static/videos/comparison_baseline.mp4" type="video/mp4">
+              </video>
+            </div>
+          </div>
+
+          <div class="column is-half">
+            <div class="content has-text-centered">
+              <h5 class="title is-5"><span class="small-caps">Lina</span> (Ours)</h5>
+              <video id="lina-video" autoplay controls muted loop playsinline width="100%">
+                 <source src="./static/videos/comparison_lina.mp4" type="video/mp4">
+              </video>
+            </div>
+          </div>
+        </div>
+
+        <div class="columns is-centered">
+          <div class="column is-full-width">
+            <div class="content has-text-justified">
+              <p>
+                <b><span class="small-caps">Lina</span>'s Improvement on Video Generation.</b>
+                The prompt is from Winoground: “a person is <i>close to</i> the water and <i>in</i> the sand”.
+                <b>(Left) Baseline (Wan2.2-T2V-A14B):</b> The model fails to capture the precise spatial preposition, incorrectly placing the person <i>in</i> the water throughout the video.
+                <b>(Right) <span class="small-caps">Lina</span>:</b> Our method successfully guides the generation of a coherent temporal sequence. The person begins close to the water, moves towards the sand, and subsequently interacts with the sand (<i>i.e.</i>, digging/entering), satisfying the complex causal and spatial requirements of the instruction.
+              </p>
+            </div>
+          </div>
+        </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Abstract</h2>
+        <div class="content has-text-justified">
+          <p>
+            Diffusion models (DMs) have achieved remarkable success in image and video generation. However, they still struggle with (1) physical alignment and (2) out-of-distribution (OOD) instruction following. We argue that these issues stem from the models' failure to learn causal directions and to disentangle causal factors for novel recombination.
+          </p>
+          <p>
+            We introduce the <b>Causal Scene Graph (CSG)</b> and the <b>Physical Alignment Probe (PAP)</b> dataset to enable diagnostic interventions. This analysis yields three key insights. First, DMs struggle with multi-hop reasoning for elements not explicitly determined in the prompt. Second, the prompt embedding contains disentangled representations for texture and physics. Third, visual causal structure is disproportionately established during the initial, computationally limited denoising steps.
+          </p>
+          <p>
+            Based on these findings, we introduce <b><span class="small-caps">Lina</span> (Learning INterventions Adaptively)</b>, a novel framework that learns to predict prompt-specific interventions, which employs (1) targeted guidance in the prompt and visual latent spaces, and (2) a reallocated, causality-aware denoising schedule. Our approach enforces both physical alignment and OOD instruction following in image and video DMs, achieving state-of-the-art performance on challenging causal generation tasks and the Winoground dataset.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Causal Scene Graph</h2>
+
+        <figure class="image" style="margin-bottom: 1rem; text-align: center;">
+          <img src="./static/images/CSG.webp" alt="Causal Scene Graph and DM Limitations" style="width: 60%; margin: 0 auto;">
+          <figcaption class="content has-text-centered is-size-6" style="margin-top: 0.5rem;">
+            <b>Examples of CGM, SG, and CSG.</b> The CSG unifies the causal dependencies (<i>X</i> &rarr; <i>Y</i><sub>D</sub> &rarr; <i>Y</i><sub>I</sub>) and spatial layouts of the scene.
+          </figcaption>
+        </figure>
+
+        <div class="content has-text-justified">
+          <p>
+            To systematically diagnose and repair physical misalignment, we introduce the <b>Causal Scene Graph (CSG)</b>.
+            Inspired by the <b>Causal Graphical Model (CGM)</b> and the <b>Scene Graph (SG)</b>, the CSG models the prompt <i>X</i> and the generated image <i>Y</i> as a directed graph.
+            Crucially, it establishes a causal hierarchy among semantic units:
+          </p>
+
+          <ul>
+            <li>
+              <b>Direct Elements (<i>Y</i><sub>D</sub>)</b>: Entities that are exactly one directed edge away from the prompt <i>X</i>. These are explicitly determined by the text description.
+            </li>
+            <li>
+              <b>Indirect Elements (<i>Y</i><sub>I</sub>)</b>: Entities that are causally downstream, often separated by intermediate nodes. These arise from implicit physical laws (e.g., shadows, reflections) rather than explicit mention.
+            </li>
+          </ul>
+
+          <p>
+            <b>The Limitation of the Flattened Paradigm:</b>
+            In the physical world, causality follows a clear direction (<i>X</i> &rarr; <i>Y</i><sub>D</sub> &rarr; <i>Y</i><sub>I</sub>). However, conventional Diffusion Models operate on a <b>flattened, non-hierarchical paradigm</b>.
+            Consequently, the model learns texture correlations rather than the underlying causal mechanism, leading to failures in multi-hop reasoning (e.g., generating shadows without objects).
+          </p>
+
+          <p>
+            We formalize the generation task as a graph alignment problem. The user prompt <i>X</i> implies a Ground-Truth <b>Target CSG</b> (<i>G</i><sub>X</sub><sup>*</sup>). The diffusion model's sampling mapping <i>F</i> produces an image with a <b>Generated CSG</b> (<i>G</i><sub>X</sub><sup>gen</sup>).
+            Our framework, <span class="small-caps">Lina</span>, aims to calibrate this mapping to ensure <i>G</i><sub>X</sub><sup>gen</sup> &approx; <i>G</i><sub>X</sub><sup>*</sup>, strictly enforcing physical alignment and instruction following.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+
+    <div class="columns is-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Causal Diagnostics of Diffusion Models</h2>
+        <div class="content has-text-justified">
+          <p>
+            To diagnose the root of DMs' causal failures, we introduce the <b>Causal Scene Graph (CSG)</b> to formally define the problem.
+            Conventionally, DMs learn to denoise elements simultaneously in a flattened paradigm, ignoring the inherent causal direction (<i>e.g.</i>, <i>X</i> &rarr; <i>Y</i><sub>D</sub> &rarr; <i>Y</i><sub>I</sub>).
+            We use the <b>Physical Alignment Probe (PAP)</b> dataset to conduct probe experiments, localizing the failure point to indirect elements in multi-hop reasoning and the failure source to guidance miscalibration.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="columns is-centered is-vcentered" style="margin-top: 2rem;">
+      <div class="column is-half has-text-centered">
+        <figure class="image">
+          <img src="./static/images/reasoning_failures.webp" alt="Multi-hop reasoning failures in DMs" style="width: 100%; height: auto;">
+        </figure>
+      </div>
+      <div class="column is-half has-text-centered">
+        <figure class="image">
+          <img src="./static/images/probing_causality.webp" alt="Causal representation in embedding space" style="width: 100%; height: auto;">
+        </figure>
+      </div>
+    </div>
+
+    <div class="columns is-centered">
+      <div class="column is-full-width">
+        <div class="content has-text-justified is-size-6" style="margin-bottom: 2rem; background-color: #f5f5f5; padding: 15px; border-radius: 5px;">
+          <p>
+            <b>Visualizing Causal Failures and Mechanisms.</b>
+            <br>
+            <b>(Left) Multi-hop reasoning failures.</b>
+            (a) Given "a small iron block in a glass full of water," the model incorrectly floats the heavy object. Intervening on the "iron" token degrades it into an ice cube, revealing that the model relies on texture replacement rather than physical laws.
+            (b) Given "a water drop in the space station," the liquid surface fails to assume the spherical shape required by microgravity.
+            (c) Even the SOTA video model (Wan-2.2) exhibits similar physical misalignments, failing to capture consistent interactions.
+            <br>
+            <b>(Right) Causal Mechanisms.</b>
+            (a) The prompt embedding exhibits disentangled representations: ablating <b>relation tokens</b> removes the spatial layout and physical interactions (<i>e.g.</i>, reflection), whereas ablating <b>object tokens</b> destroys semantics but remarkably preserves the causal phenomenon (<i>e.g.</i>, the reflection texture remains).
+            (b) Analysis of the denoising schedule reveals that the visual causal structure is established almost exclusively in the initial, computationally limited steps (steps 26 to 24).
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="columns is-centered">
+      <div class="column is-full-width">
+        <h3 class="title is-4">The Physical Alignment Probe (PAP) Dataset</h3>
+        <div class="content has-text-justified">
+          <p>
+            To quantitatively measure the distortion of the mapping from prompt to image, we construct the <b>Physical Alignment Probe (PAP)</b> dataset. It is a multi-modal corpus based on the CSG for diagnosing physical reasoning and OOD generation. It comprises:
+          </p>
+          <ul>
+            <li>A structured library of 287 prompts divided into diagnostic subsets: <b>Optics</b>, <b>Density</b>, and <b>OOD</b> (focusing on counterfactual attributes and spatial relations).</li>
+            <li>A large-scale corpus of 28,700 images generated using SOTA DMs (SD-3.5-large and FLUX.1-Krea-dev).</li>
+            <li>Fine-grained segmentation masks generated via SAM2 to facilitate diagnostic interventions.</li>
+          </ul>
+          <p>
+            We define two metrics based on the causal hierarchy:
+            <b>Texture Alignment</b> (success rate for direct elements <i>Y</i><sub>D</sub>) and
+            <b>Physical Alignment</b> (success rate for indirect elements <i>Y</i><sub>I</sub>).
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="columns is-centered">
+      <div class="column is-full-width">
+        <h3 class="title is-4">Causal Representation in Embedding Space</h3>
+        <div class="content has-text-justified">
+          <p>
+            We investigate the representational basis of these failures within the prompt embedding space.
+          </p>
+          <p>
+            <b>Disentanglement of Relations and Objects:</b>
+            When we intervene on <b>relation tokens</b> (interaction verbs like "hits" or spatial prepositions like "on"), Physical Alignment collapses, yet Texture Alignment remains high. Conversely, intervening on <b>object tokens</b> destroys texture but preserves the underlying causal phenomenon (<i>e.g.</i>, a reflection implies an object exists, even if the object is missing).
+            This suggests that physical misalignment is not a knowledge deficit within the network &epsilon;<sub>&theta;</sub>, but a <b>miscalibrated guidance signal</b>.
+          </p>
+          <p>
+            <b>Timeline of Structure Formation:</b>
+            By analyzing the intermediate latent states, we find that the causal structure is disproportionately established at the very beginning of the process. In <b>97.8%</b> of successful generations, the correct structure is identifiable within the initial 2-4 iterations (steps 26–24). This implies that causal structure is set during these computationally limited steps, while subsequent steps primarily refine texture.
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Architecture</h2>
+
+        <figure class="image" style="margin-bottom: 1rem; text-align: center;">
+          <img src="./static/images/architecture.webp" alt="Overview of the LINA framework" style="width: 100%; margin: 0 auto;">
+        </figure>
+
+        <div class="content has-text-justified">
+          <p>
+            <b>Overview of the <span class="small-caps">Lina</span> framework, which operates in two phases.</b>
+          </p>
+          <p>
+            <b>(Left) Phase 1: (Offline) AIM Training.</b> We identify baseline failures ("hard cases") from our PAP dataset. An MLLM evaluator performs an automated comparative search to find optimal intervention strengths (&gamma;<sub>1</sub><sup>*</sup>, &gamma;<sub>2</sub><sup>*</sup>) for these prompts. This creates a dataset <i>D<sub>hard</sub></i>, which is used to train the <b>Adaptive Intervention Module (AIM)</b> to predict these strengths directly from a prompt.
+          </p>
+          <p>
+            <b>(Right) Phase 2: (Online) <span class="small-caps">Lina</span>-Guided Generation.</b> For a new prompt <i>X<sub>new</sub></i>, the pre-trained AIM predicts the (&gamma;&#770;<sub>1</sub>, &gamma;&#770;<sub>2_ratio</sub>). <span class="small-caps">Lina</span> consists of three components: (1) A <b>Token-level Intervention (&gamma;<sub>1</sub>)</b> enhances relation tokens, (2) a <b>Latent-level Intervention (&gamma;<sub>2</sub>)</b> introduces a contrastive guidance term, and (3) <b>Computation Reallocation</b> concentrates the inference budget on the initial <b>Structure Formation</b> phase to prioritize the establishment of causal structure.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full-width">
+
+        <h2 class="title is-3">Intervention Analysis</h2>
+
+        <div class="content has-text-justified">
+          <p>
+            To investigate the internal mechanism and effectiveness of <b><span class="small-caps">Lina</span></b>, we conduct grid searches over the intervention strengths. We analyze how the token-level intervention (&gamma;<sub>1</sub>) and latent-level intervention (&gamma;<sub>2</sub>) interact to guide the generation process.
+          </p>
+        </div>
+
+        <h3 class="title is-4">1. Disentanglement & Monotonicity</h3>
+
+        <figure class="image" style="margin-bottom: 1rem; text-align: center;">
+            <img src="./static/images/intervention_grid.webp" alt="Grid search of LINA interventions" style="width: 100%; margin: 0 auto;">
+        </figure>
+
+        <div class="content has-text-justified" style="margin-bottom: 3rem;">
+          <p>
+            <b>Effectiveness of <span class="small-caps">Lina</span>'s Intervention.</b>
+            We perform a grid search for the prompt "a person is <i>close to</i> the water and <i>in</i> the sand".
+            The effects are largely <b>disentangled and monotonic</b>:
+            &gamma;<sub>2</sub> (horizontal axis) primarily controls texture intensity (balancing water vs. sand features), while
+            &gamma;<sub>1</sub> (vertical axis) calibrates the spatial layout and physical interactions.
+            These findings validate the efficacy of our coordinate descent strategy, as the two parameters can be optimized with minimal interference.
+          </p>
+        </div>
+
+        <h3 class="title is-4">2. Structural Robustness under Semantic Reversal</h3>
+
+        <div class="content has-text-justified">
+          <p>
+            We further challenge the model by using the same initial latent (seed = 0) and identical vocabulary but with semantically opposite prompts in Winoground dataset.
+          </p>
+        </div>
+
+        <div class="columns is-centered">
+          <div class="column is-full-width">
+            <div class="compare-container">
+                <span class="slider-label label-left">Prompt: "a bird eats a snake" (Grid)</span>
+                <span class="slider-label label-right">Prompt: "a snake eats a bird" (Grid)</span>
+
+                <img src="./static/images/grid_snake_eats_bird.webp" alt="Grid: Snake eats bird" class="compare-img">
+
+                <div class="img-overlay">
+                    <img src="./static/images/grid_bird_eats_snake.webp" alt="Grid: Bird eats snake">
+                </div>
+
+                <div class="slider-handle"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="content has-text-justified">
+          <p>
+            <b>Comparing the intervention grids above (drag slider to view).</b>
+            Despite the reversed semantics ("Bird eats Snake" vs. "Snake eats Bird"), the generated textures exhibit high consistency under the same intervention combinations (same coordinates).
+            Critically, the core semantic action ("eats") is consistently strengthened around the same intervention sweet spot (&gamma;<sub>1</sub> &approx; 2, &gamma;<sub>2</sub> &approx; 1) in both cases.
+            This reveals that <b><span class="small-caps">Lina</span></b> successfully disentangles physical relations from texture, allowing for robust calibration of causal structure regardless of the subject-object order.
+          </p>
+        </div>
+        <h3 class="title is-4">3. Adaptive Correction of Asymmetric Priors</h3>
+
+        <div class="columns is-centered">
+          <div class="column is-full-width">
+            <div class="compare-container">
+                <span class="slider-label label-left">"more dirt than empty space"</span>
+                <span class="slider-label label-right">"more empty space than dirt"</span>
+
+                <img src="./static/images/grid_more_empty.webp" alt="Grid: More empty space than dirt" class="compare-img">
+
+                <div class="img-overlay">
+                    <img src="./static/images/grid_more_dirt.webp" alt="Grid: More dirt than empty space">
+                </div>
+
+                <div class="slider-handle"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="content has-text-justified">
+          <p>
+            <b>Adapting to Biased Priors (drag slider to compare).</b>
+            We compare the intervention landscapes for two semantically opposite prompts from Winoground using the same seed (0).
+            <br>
+            <b>(Left)</b> For "there is more dirt than empty space in the jar", SD-3.5-large exhibits a strong biased prior towards empty containers, failing to generate the correct content in the baseline. Consequently, <b><span class="small-caps">Lina</span></b> adaptively identifies and applies a stronger intervention (around &gamma;<sub>1</sub>=0, &gamma;<sub>2</sub>=-2) to suppress this prior and correctly fill the jar.
+            <br>
+            <b>(Right)</b> For "there is more empty space than dirt in the jar", the instruction inherently aligns with SD-3.5-large's training prior. While a stronger intervention (around 0, -2) would still satisfy the text, <b><span class="small-caps">Lina</span></b>'s search strategy prioritizes <b>minimal intervention</b>. Since the baseline region (near 0, 0) is already aligned, <b><span class="small-caps">Lina</span></b> avoids unnecessary modification, demonstrating the flexibility to intervene only when required.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+
+    <h2 class="title is-3">Performance</h2>
+
+    <div class="content has-text-justified">
+      <p>
+        We conduct experiments using state-of-the-art diffusion models: <b>SD-3.5-large (SD-3.5)</b>, <b>FLUX.1-Krea-dev (FLUX.1)</b>, and <b>Wan2.2-T2V-A14B (Wan2.2)</b>. We employ Qwen2.5-VL-72B as our MLLM evaluator for automated evaluation.
+      </p>
+    </div>
+
+    <div class="columns is-centered">
+
+      <div class="column is-half">
+        <h4 class="title is-5">1. Gap in Closed-Source Editing</h4>
+        <div class="content is-size-6">
+          <p>
+            We evaluate SOTA closed-source editing models on their ability to correct physical violations from the <b>D<sub>hard</sub> test set</b>. Baseline models are given the flawed image and the correction prompt.
+          </p>
+        </div>
+        <div class="table-container">
+          <table class="table is-striped is-hoverable is-fullwidth has-text-centered">
+            <thead>
+              <tr>
+                <th class="has-text-left">Method</th>
+                <th>Optics (<span class="is-size-7">&uarr;</span>)</th>
+                <th>Density (<span class="is-size-7">&uarr;</span>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="has-text-left">Nano Banana</td>
+                <td>2.5%</td>
+                <td>25.0%</td>
+              </tr>
+              <tr>
+                <td class="has-text-left">GPT-image</td>
+                <td>2.5%</td>
+                <td>22.5%</td>
+              </tr>
+              <tr>
+                <td class="has-text-left">Nano Banana + CoT</td>
+                <td>45.0%</td>
+                <td>70.5%</td>
+              </tr>
+              <tr>
+                <td class="has-text-left">GPT-image + CoT</td>
+                <td>67.5%</td>
+                <td>82.0%</td>
+              </tr>
+              <tr style="border-top: 2px solid #dbdbdb;">
+                <td class="has-text-left"><b><span class="small-caps">Lina</span></b> (Ours)</td>
+                <td><b>96.4%</b></td>
+                <td><b>86.0%</b></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="column is-half">
+        <h4 class="title is-5">2. Physical Alignment (Open Source)</h4>
+        <div class="content is-size-6">
+          <p>
+            We evaluate <span class="small-caps">Lina</span> and SOTA baselines on their ability to achieve physical alignment on the <b>PAP-Optics</b> and <b>PAP-Density</b> subsets.
+          </p>
+        </div>
+        <div class="table-container">
+          <table class="table is-striped is-hoverable is-fullwidth has-text-centered">
+            <thead>
+              <tr>
+                <th class="has-text-left">Method</th>
+                <th>Optics (<span class="is-size-7">&uarr;</span>)</th>
+                <th>Density (<span class="is-size-7">&uarr;</span>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="has-text-left">SD-3.5 (Baseline)</td>
+                <td>80.4%</td>
+                <td>54.2%</td>
+              </tr>
+              <tr>
+                <td class="has-text-left">FLUX.1 (Baseline)</td>
+                <td>86.9%</td>
+                <td>64.3%</td>
+              </tr>
+              <tr>
+                <td class="has-text-left">LMD (SD-3.5)</td>
+                <td>80.5%</td>
+                <td>81.5%</td>
+              </tr>
+              <tr>
+                <td class="has-text-left">PPAD (SD-3.5)</td>
+                <td>91.7%</td>
+                <td>76.2%</td>
+              </tr>
+              <tr>
+                <td class="has-text-left">LoRA (SD-3.5)</td>
+                <td>95.9%</td>
+                <td>91.3%</td>
+              </tr>
+              <tr style="border-top: 2px solid #dbdbdb;">
+                <td class="has-text-left"><b><span class="small-caps">Lina</span></b> (SD-3.5)</td>
+                <td><b>97.4%</b></td>
+                <td>92.3%</td>
+              </tr>
+              <tr>
+                <td class="has-text-left"><b><span class="small-caps">Lina</span></b> (FLUX.1)</td>
+                <td>96.8%</td>
+                <td><b>94.0%</b></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <hr>
+
+    <div class="columns is-centered">
+
+      <div class="column is-half">
+        <h4 class="title is-5">3. OOD Instruction Following</h4>
+        <div class="content is-size-6">
+          <p>
+            We evaluate <span class="small-caps">Lina</span> and SOTA baselines on their ability to follow OOD instructions from the <b>Winoground (Wino.)</b> subset and our <b>PAP-OOD</b> set.
+          </p>
+        </div>
+        <div class="table-container">
+          <table class="table is-striped is-hoverable is-fullwidth has-text-centered">
+            <thead>
+              <tr>
+                <th class="has-text-left">Method</th>
+                <th>Wino. (<span class="is-size-7">&uarr;</span>)</th>
+                <th>PAP-OOD (<span class="is-size-7">&uarr;</span>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="has-text-left">SD-3.5 (Baseline)</td>
+                <td>54.4%</td>
+                <td>69.3%</td>
+              </tr>
+              <tr>
+                <td class="has-text-left">FLUX.1 (Baseline)</td>
+                <td>65.5%</td>
+                <td>80.6%</td>
+              </tr>
+              <tr>
+                <td class="has-text-left">LMD (SD-3.5)</td>
+                <td>73.1%</td>
+                <td>75.2%</td>
+              </tr>
+              <tr>
+                <td class="has-text-left">PPAD (SD-3.5)</td>
+                <td>62.6%</td>
+                <td>74.1%</td>
+              </tr>
+              <tr>
+                <td class="has-text-left">LoRA (SD-3.5)</td>
+                <td>57.3%</td>
+                <td>72.0%</td>
+              </tr>
+              <tr style="border-top: 2px solid #dbdbdb;">
+                <td class="has-text-left"><b><span class="small-caps">Lina</span></b> (SD-3.5)</td>
+                <td>79.5%</td>
+                <td>84.3%</td>
+              </tr>
+              <tr>
+                <td class="has-text-left"><b><span class="small-caps">Lina</span></b> (FLUX.1)</td>
+                <td><b>83.0%</b></td>
+                <td><b>86.1%</b></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="column is-half">
+        <h4 class="title is-5">4. Ablation Study</h4>
+        <div class="content is-size-6">
+          <p>
+            Analysis of <span class="small-caps">Lina</span>'s components on SD-3.5-large. We evaluate on <b>PAP-Optics (Opt.)</b>, <b>PAP-Density (Dens.)</b>, and <b>Winoground (Wino.)</b>.
+          </p>
+        </div>
+        <div class="table-container">
+          <table class="table is-striped is-hoverable is-fullwidth has-text-centered">
+            <thead>
+              <tr>
+                <th class="has-text-left">Method</th>
+                <th>Opt.</th>
+                <th>Dens.</th>
+                <th>Wino.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="has-text-left">w/o &gamma;<sub>1</sub> (Token)</td>
+                <td>85.1</td>
+                <td>80.5</td>
+                <td>60.2</td>
+              </tr>
+              <tr>
+                <td class="has-text-left">w/o &gamma;<sub>2</sub> (Latent)</td>
+                <td>81.3</td>
+                <td>78.0</td>
+                <td>74.9</td>
+              </tr>
+              <tr>
+                <td class="has-text-left">Fixed &gamma;</td>
+                <td>90.5</td>
+                <td>85.2</td>
+                <td>68.4</td>
+              </tr>
+              <tr>
+                <td class="has-text-left">Std. Schedule</td>
+                <td>92.3</td>
+                <td>88.1</td>
+                <td>74.3</td>
+              </tr>
+              <tr style="border-top: 2px solid #dbdbdb;">
+                <td class="has-text-left"><b><span class="small-caps">Lina</span></b> (Full)</td>
+                <td><b>97.4</b></td>
+                <td><b>92.3</b></td>
+                <td><b>79.5</b></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Conclusion</h2>
+        <div class="content has-text-justified">
+          <p>
+            In this work, we introduce <b><span class="small-caps">Lina</span></b>, a novel framework for adaptive causal intervention in diffusion models. Based on diagnostic insights from our Causal Scene Graph (CSG), <span class="small-caps">Lina</span> learns to perform prompt-specific interventions, significantly enhancing the physical alignment and OOD instruction-following capabilities of DMs. Without relying on MLLMs during inference or requiring DM retraining, <span class="small-caps">Lina</span> demonstrates strong generalizability across both image and video DMs. Our work sets a foundation for developing generative models that can function as robust world simulators, understanding and rendering complex causal structures.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="BibTeX">
+  <div class="container is-max-desktop content">
+    <h2 class="title is-3">BibTeX</h2>
+    <p>If you find our work useful in your research, please cite:</p>
+    <pre><code>@article{yu2025lina,
+      title={LINA: Learning INterventions Adaptively for Physical Alignment and Generalization in Diffusion Models},
+      author={Shu Yu and Chaochao Lu},
+      year={2025},
+      journal={arXiv preprint arXiv:2512.13290},
+      url={https://arxiv.org/abs/2512.13290},
+}</code></pre>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="content has-text-centered">
+      <p>
+        This website is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0 International License</a>.
+      </p>
+      <p class="is-size-6">
+        Template borrowed from <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a>.
+      </p>
+    </div>
+  </div>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const containers = document.querySelectorAll('.compare-container');
+
+  containers.forEach(container => {
+    const overlay = container.querySelector('.img-overlay');
+    const overlayImg = overlay.querySelector('img');
+    const handle = container.querySelector('.slider-handle');
+    const images = container.querySelectorAll('img');
+    let isDragging = false;
+
+    images.forEach(img => {
+      img.setAttribute('draggable', 'false');
+      img.style.userSelect = 'none';
+      img.style.webkitUserSelect = 'none';
+      img.style.webkitUserDrag = 'none';
+    });
+
+    function updateOverlayImgWidth() {
+      if (overlayImg && container) {
+        overlayImg.style.width = container.offsetWidth + 'px';
+      }
+    }
+
+    updateOverlayImgWidth();
+    window.addEventListener('resize', updateOverlayImgWidth);
+
+    function move(e) {
+      if (!isDragging && e.type !== 'mousedown' && e.type !== 'touchstart') return;
+
+      const rect = container.getBoundingClientRect();
+      let pageX = e.pageX;
+
+      if (e.touches && e.touches[0]) {
+        pageX = e.touches[0].pageX;
+      } else if (e.changedTouches && e.changedTouches[0]) {
+        pageX = e.changedTouches[0].pageX;
+      }
+
+      let x = pageX - rect.left;
+
+      if (x < 0) x = 0;
+      if (x > rect.width) x = rect.width;
+
+      const percentage = (x / rect.width) * 100;
+      overlay.style.width = percentage + "%";
+      handle.style.left = percentage + "%";
+    }
+
+    container.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      isDragging = true;
+      move(e);
+    });
+
+    window.addEventListener('mouseup', () => isDragging = false);
+
+    container.addEventListener('mousemove', (e) => {
+      if (isDragging) move(e);
+    });
+
+    container.addEventListener('touchstart', (e) => {
+      isDragging = true;
+      move(e);
+    }, { passive: true });
+
+    window.addEventListener('touchend', () => isDragging = false);
+
+    container.addEventListener('touchmove', (e) => {
+      if (isDragging) move(e);
+    }, { passive: true });
+  });
+});
+</script>
+
+</body>
+</html>
