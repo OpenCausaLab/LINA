@@ -12,7 +12,7 @@ from qwen_vl_utils import process_vision_info
 # 1. Settings
 
 # Model Path
-MODEL_PATH = "/mnt/shared-storage-user/safewt-share/HuggingfaceModels/Qwen2.5-VL-72B-Instruct"
+MODEL_PATH = "Qwen/Qwen2.5-VL-72B-Instruct"
 
 # Directories
 GENERATED_IMAGES_DIR = "pap_dataset_images"
