@@ -53,6 +53,32 @@ By calibrating the sampling dynamics, **LINA** successfully aligns the generatio
 
 Extensive experiments show that **LINA** achieves state-of-the-art performance on challenging causal generation tasks. It effectively repairs texture hallucinations and causal failures in both image models (SD-3.5-large, FLUX.1-Krea-dev) and video models (Wan2.2), significantly outperforming existing editing baselines and closed-source solutions.
 
+## Installation
+
+### 1. Environment Setup
+We recommend using a fresh Conda environment (Python 3.10) to avoid conflicts.
+
+```bash
+conda create -n lina python=3.10
+conda activate lina
+```
+
+### 2. Install Dependencies
+Install the required packages.
+
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Download NLP Model (Critical Step) ⚠️
+LINA relies on a lightweight Transformer-based SpaCy pipeline (`en_core_web_trf`) for robust relation extraction. This model is **NOT** included in the pip install and must be downloaded manually:
+
+```bash
+python -m spacy download en_core_web_trf
+```
+
+> **Note:** If you encounter network timeouts, please check your proxy settings or download the wheel file manually from the [spacy-models release page](https://github.com/explosion/spacy-models/releases).
+
 ## Paper and Citation
 
 If you find our work useful in your research, please cite:
